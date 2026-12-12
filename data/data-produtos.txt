@@ -1,0 +1,4 @@
+P;P001;Leche Gloria 400g;450;12;1;2026-12-30
+N;P002;Arroz Costeno 1kg;400;25;1;N/A
+N;P003;Aceite Primor 1L;900;3;1;N/A
+P;P004;Yogurt Fresa 1L;650;8;1;2026-12-15
