@@ -34,3 +34,31 @@ Producto* Inventario::getProducto(int indice){
     }
     return 0;
 }
+
+bool Inventario::existeProducto(Producto* producto){
+    for(int i=0;i<cantidadProductos;i++){
+        if(*productos[i]==*producto){
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Inventario::registrarProducto(Producto* producto){
+    if(producto==0){
+        return false;
+    }
+
+    if(cantidadProductos>=100){
+        return false;
+    }
+    
+    if(existeProducto(producto)){
+        return false;
+    }
+
+    productos[cantidadProductos]=producto;
+    cantidadProductos++;
+
+    return true;
+}
