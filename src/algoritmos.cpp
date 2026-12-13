@@ -94,3 +94,24 @@ void ordenarPorNombre(Producto* arr[], int n, bool ascendente) {
     }
 }
 
+int buscarProductosPorNombre(Inventario& inventario, const string& criterio, Producto* resultados[], int capacidadMaxima) {
+    if (resultados == nullptr || capacidadMaxima <= 0) return 0;
+
+    string criterioLower = aMinusculas(criterio);
+    int total = inventario.getCantidadProductos();
+    int encontrados = 0;
+
+    for (int i = 0; i < total && encontrados < capacidadMaxima; i++) {
+        Producto* p = inventario.getProducto(i);
+        if (p == nullptr) continue;
+
+        string nombreLower = aMinusculas(p->getNombre());
+        if (nombreLower.find(criterioLower) != string::npos) {
+            resultados[encontrados] = p;
+            encontrados++;
+        }
+    }
+
+    return encontrados;
+}
+
