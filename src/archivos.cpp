@@ -176,3 +176,17 @@ int cargarVentas(const string& rutaArchivo, RegistroVenta ventas[], int capacida
     archivo.close();
     return count;
 }
+
+bool guardarVenta(const string& rutaArchivo, const RegistroVenta& venta) {
+    ofstream archivo(rutaArchivo.c_str(), ios::app);
+    if (!archivo.is_open()) {
+        return false;
+    }
+
+    archivo << venta.idVenta << ";"
+            << venta.fecha << ";"
+            << venta.total << "\n";
+
+    archivo.close();
+    return true;
+}
