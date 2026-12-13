@@ -84,3 +84,33 @@ void Inventario::listarProductos(){
         cout<<endl;
     }
 }
+
+bool Inventario::modificarProducto(string codigo, string nombre, int precio){
+    Producto* producto=buscarProducto(codigo);
+
+    if(producto==0){
+        return false;
+    }
+
+    if(nombre=="" || precio<=0){
+        return false;
+    }
+
+    producto->setNombre(nombre);
+    producto->setPrecio(precio);
+    return true;
+}
+
+bool Inventario::darBajaProducto(string codigo){
+    Producto* producto=buscarProducto(codigo);
+
+    if(producto==0){
+        return false;
+    }
+
+    if(!producto->getActivo()){
+        return false;
+    }
+    producto->setActivo(false);
+    return true;
+}
