@@ -176,3 +176,12 @@ long long calcularValorTotalInventario(Inventario& inventario) {
 
     return valorTotal;
 }
+long long calcularTotalVentas(const RegistroVenta ventas[], int cantidadVentas) {
+    if (ventas == nullptr || cantidadVentas <= 0) return 0;
+
+    long long suma = 0;
+    for (int i = 0; i < cantidadVentas; i++) {
+        suma += static_cast<long long>(ventas[i].total);
+    }
+    return suma;
+}
