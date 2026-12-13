@@ -58,4 +58,21 @@ void ordenarPorPrecio(Producto* arr[], int n, bool ascendente) {
         }
     }
 }
+void ordenarPorStock(Producto* arr[], int n, bool ascendente) {
+    if (arr == nullptr || n <= 1) return;
+
+    for (int i = 0; i < n - 1; i++) {
+        for (int j = 0; j < n - 1 - i; j++) {
+            if (arr[j] == nullptr || arr[j + 1] == nullptr) continue;
+
+            int s1 = arr[j]->getStock();
+            int s2 = arr[j + 1]->getStock();
+
+            bool debeIntercambiar = ascendente ? (s1 > s2) : (s1 < s2);
+            if (debeIntercambiar) {
+                intercambiar(arr[j], arr[j + 1]);
+            }
+        }
+    }
+}
 
