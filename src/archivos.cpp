@@ -136,3 +136,17 @@ int cargarDetallesVenta(const string& rutaArchivo, DetalleVenta detalles[], int 
     archivo.close();
     return count;
 }
+bool guardarDetalleVenta(const string& rutaArchivo, const DetalleVenta& detalle) {
+    ofstream archivo(rutaArchivo.c_str(), ios::app);
+    if (!archivo.is_open()) {
+        return false;
+    }
+
+    archivo << detalle.idVenta << ";"
+            << detalle.codigoProducto << ";"
+            << detalle.cantidad << ";"
+            << detalle.precioUnitario << "\n";
+
+    archivo.close();
+    return true;
+}
