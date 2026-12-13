@@ -150,3 +150,29 @@ bool guardarDetalleVenta(const string& rutaArchivo, const DetalleVenta& detalle)
     archivo.close();
     return true;
 }
+
+int cargarVentas(const string& rutaArchivo, RegistroVenta ventas[], int capacidadMaxima) {
+    ifstream archivo(rutaArchivo.c_str());
+    if (!archivo.is_open() || capacidadMaxima <= 0) {
+        return 0;
+    }
+
+    string linea;
+    int count = 0;
+
+    while (getline(archivo, linea) && count < capacidadMaxima) {
+        if (linea.empty()) continue;
+
+        string campos[3];
+        int numCampos = separarCampos(linea, ';', campos, 3);
+        if (numCampos < 3) continue;
+
+        ventas[count].idVenta = campos[0];
+        ventas[count].fecha = campos[1];
+        ventas[count].total = parsearEnteroSeguro(campos[2], 0);
+        count++;
+    }
+
+    archivo.close();
+    return count;
+}
