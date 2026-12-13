@@ -13,3 +13,24 @@ Inventario::~Inventario(){
         delete productos[i];
     }
 }
+
+int Inventario::getCantidadProductos(){
+    return cantidadProductos;
+}
+
+int Inventario::getStockMinimo(){
+    return stockMinimo;
+}
+
+void Inventario::setStockMinimo(int minimo){
+    if(minimo>=0){
+        stockMinimo=minimo;
+    }
+}
+
+Producto* Inventario::getProducto(int indice){
+    if(indice>=0 && indice<cantidadProductos){
+        return productos[indice];
+    }
+    return 0;
+}
