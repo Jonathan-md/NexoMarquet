@@ -163,4 +163,16 @@ void mostrarProductosVencidos(Inventario& inventario, const string& fechaActual)
         cout << "No hay productos vencidos a la fecha " << fechaActual << ".\n";
     }
 }
+long long calcularValorTotalInventario(Inventario& inventario) {
+    int total = inventario.getCantidadProductos();
+    long long valorTotal = 0;
 
+    for (int i = 0; i < total; i++) {
+        Producto* p = inventario.getProducto(i);
+        if (p == nullptr) continue;
+
+        valorTotal += static_cast<long long>(p->getPrecio()) * static_cast<long long>(p->getStock());
+    }
+
+    return valorTotal;
+}
