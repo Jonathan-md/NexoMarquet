@@ -1,3 +1,4 @@
+#include<iostream>
 #include "Inventario.h"
 
 Inventario::Inventario(int minimo){
@@ -61,4 +62,25 @@ bool Inventario::registrarProducto(Producto* producto){
     cantidadProductos++;
 
     return true;
+}
+
+Producto* Inventario::buscarProducto(string codigo){
+    for(int i=0;i<cantidadProductos;i++){
+        if(productos[i]->getCodigo()==codigo){
+            return productos[i];
+        }
+    }
+    return 0;
+}
+
+void Inventario::listarProductos(){
+    if(cantidadProductos==0){
+        cout<<"No hay productos registrados"<<endl;
+        return;
+    }
+    for(int i=0;i<cantidadProductos;i++){
+        cout<<"Producto "<<i+1<<endl;
+        productos[i]->mostrarDatos();
+        cout<<endl;
+    }
 }
