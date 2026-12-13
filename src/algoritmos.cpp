@@ -17,12 +17,28 @@ namespace {
         b = temp;
     }
 
-    // Valida fechas con formato YYYY-MM-DD (comparacion lexicografica valida en ISO)
     bool esFechaValidaISO(const string& fecha) {
         return fecha.size() == 10 &&
                fecha[4] == '-' &&
                fecha[7] == '-' &&
                fecha != "N/A";
     }
+}
+
+int copiarPunterosInventario(Inventario& inventario, Producto* destino[], int capacidadMaxima) {
+    int total = inventario.getCantidadProductos();
+    if (total > capacidadMaxima) {
+        total = capacidadMaxima;
+    }
+
+    int copiados = 0;
+    for (int i = 0; i < total; i++) {
+        Producto* p = inventario.getProducto(i);
+        if (p != nullptr) {
+            destino[copiados] = p;
+            copiados++;
+        }
+    }
+    return copiados;
 }
 
