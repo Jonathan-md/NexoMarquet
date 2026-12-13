@@ -1,3 +1,4 @@
+#include<iostream>
 #include "Producto.h"
 
 Producto::Producto(string cod, string nom, int prec, int st, bool act){
@@ -66,4 +67,21 @@ bool Producto::disminuirStock(int cantidad){
         return true;
     }
     return false;
+}
+
+void Producto::mostrarDatos(){
+    cout<<"Codigo: "<<codigo<<endl;
+    cout<<"Nombre: "<<nombre<<endl;
+    cout<<"Precio: S/ "<<precio/100.0<<endl;
+    cout<<"Stock: "<<stock<<endl;
+
+    if(activo){
+        cout<<"Estado: Activo"<<endl;
+    }else{
+        cout<<"Estado: Inactivo"<<endl;
+    }
+}
+
+bool Producto::operator==(Producto& otro){
+    return codigo==otro.codigo;
 }
