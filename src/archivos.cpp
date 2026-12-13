@@ -218,3 +218,19 @@ int cargarCompras(const string& rutaArchivo, RegistroCompra compras[], int capac
     archivo.close();
     return count;
 }
+
+bool guardarCompra(const string& rutaArchivo, const RegistroCompra& compra) {
+    ofstream archivo(rutaArchivo.c_str(), ios::app);
+    if (!archivo.is_open()) {
+        return false;
+    }
+
+    archivo << compra.idCompra << ";"
+            << compra.fecha << ";"
+            << compra.codigoProducto << ";"
+            << compra.cantidad << ";"
+            << compra.costoUnitario << "\n";
+
+    archivo.close();
+    return true;
+}
