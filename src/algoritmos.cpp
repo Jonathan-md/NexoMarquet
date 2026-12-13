@@ -41,4 +41,21 @@ int copiarPunterosInventario(Inventario& inventario, Producto* destino[], int ca
     }
     return copiados;
 }
+void ordenarPorPrecio(Producto* arr[], int n, bool ascendente) {
+    if (arr == nullptr || n <= 1) return;
+
+    for (int i = 0; i < n - 1; i++) {
+        for (int j = 0; j < n - 1 - i; j++) {
+            if (arr[j] == nullptr || arr[j + 1] == nullptr) continue;
+
+            int p1 = arr[j]->getPrecio();
+            int p2 = arr[j + 1]->getPrecio();
+
+            bool debeIntercambiar = ascendente ? (p1 > p2) : (p1 < p2);
+            if (debeIntercambiar) {
+                intercambiar(arr[j], arr[j + 1]);
+            }
+        }
+    }
+}
 
