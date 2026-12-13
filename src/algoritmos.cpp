@@ -17,6 +17,7 @@ namespace {
         b = temp;
     }
 
+    // Valida fechas con formato YYYY-MM-DD (comparacion lexicografica valida en ISO)
     bool esFechaValidaISO(const string& fecha) {
         return fecha.size() == 10 &&
                fecha[4] == '-' &&
@@ -41,6 +42,7 @@ int copiarPunterosInventario(Inventario& inventario, Producto* destino[], int ca
     }
     return copiados;
 }
+
 void ordenarPorPrecio(Producto* arr[], int n, bool ascendente) {
     if (arr == nullptr || n <= 1) return;
 
@@ -58,6 +60,7 @@ void ordenarPorPrecio(Producto* arr[], int n, bool ascendente) {
         }
     }
 }
+
 void ordenarPorStock(Producto* arr[], int n, bool ascendente) {
     if (arr == nullptr || n <= 1) return;
 
@@ -136,6 +139,7 @@ int contarProductosVencidos(Inventario& inventario, const string& fechaActual) {
 
     return vencidos;
 }
+
 void mostrarProductosVencidos(Inventario& inventario, const string& fechaActual) {
     if (!esFechaValidaISO(fechaActual)) {
         cout << "Fecha invalida. Use formato YYYY-MM-DD.\n";
@@ -163,6 +167,7 @@ void mostrarProductosVencidos(Inventario& inventario, const string& fechaActual)
         cout << "No hay productos vencidos a la fecha " << fechaActual << ".\n";
     }
 }
+
 long long calcularValorTotalInventario(Inventario& inventario) {
     int total = inventario.getCantidadProductos();
     long long valorTotal = 0;
@@ -176,6 +181,7 @@ long long calcularValorTotalInventario(Inventario& inventario) {
 
     return valorTotal;
 }
+
 long long calcularTotalVentas(const RegistroVenta ventas[], int cantidadVentas) {
     if (ventas == nullptr || cantidadVentas <= 0) return 0;
 
@@ -185,6 +191,7 @@ long long calcularTotalVentas(const RegistroVenta ventas[], int cantidadVentas) 
     }
     return suma;
 }
+
 int calcularUnidadesVendidasProducto(const DetalleVenta detalles[], int cantidadDetalles, const string& codigoProducto) {
     if (detalles == nullptr || cantidadDetalles <= 0) return 0;
 
