@@ -51,3 +51,19 @@ bool Producto::setPrecio(int prec){
 void Producto::setActivo(bool act){
     activo=act;
 }
+
+bool Producto::aumentarStock(int cantidad){
+    if(cantidad>0){
+        stock+=cantidad;
+        return true;
+    }
+    return false;
+}
+
+bool Producto::disminuirStock(int cantidad){
+    if(cantidad>0 && cantidad<=stock){
+        stock-=cantidad;
+        return true;
+    }
+    return false;
+}
