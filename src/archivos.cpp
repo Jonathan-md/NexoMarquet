@@ -81,3 +81,58 @@ int cargarProductosDesdeArchivo(const string& rutaArchivo, Inventario& inventari
     return cargados;
 }
 
+bool guardarProductosEnArchivo(const string& rutaArchivo, Inventario& inventario) {
+    ofstream archivo(rutaArchivo.c_str(), ios::trunc);
+    if (!archivo.is_open()) {
+        return false;
+    }
+
+    int total = inventario.getCantidadProductos();
+    for (int i = 0; i < total; i++) {
+        Producto* p = inventario.getProducto(i);
+        if (p == nullptr) continue;
+
+        char tipo = p->getTipo();
+        string fechaVenc = p->getFechaVencimiento();
+        if (fechaVenc.empty()) {
+            fechaVenc = "N/A";
+        }
+
+        archivo << tipo << ";"
+                << p->getCodigo() << ";"
+                << p->getNombre() << ";"
+                << p->getPrecio() << ";"
+                << p->getStock() << ";"
+                << (p->getActivo() ? 1 : 0) << ";"
+                << fechaVenc << "\n";
+    }
+
+    archivo.close();
+    return true;
+}
+int cargarDetallesVenta(const string& rutaArchivo, DetalleVenta detalles[], int capacidadMaxima) {
+    ifstream archivo(rutaArchivo.c_str());
+    if (!archivo.is_open() || capacidadMaxima <= 0) {
+        return 0;
+    }
+
+    string linea;
+    int count = 0;
+
+    while (getline(archivo, linea) && count < capacidadMaxima) {
+        if (linea.empty()) continue;
+
+        string campos[4];
+        int numCampos = separarCampos(linea, ';', campos, 4);
+        if (numCampos < 4) continue;
+
+        detalles[count].idVenta = campos[0];
+        detalles[count].codigoProducto = campos[1];
+        detalles[count].cantidad = parsearEnteroSeguro(campos[2], 0);
+        detalles[count].precioUnitario = parsearEnteroSeguro(campos[3], 0);
+        count++;
+    }
+
+    archivo.close();
+    return count;
+}
