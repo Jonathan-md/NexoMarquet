@@ -17,7 +17,6 @@ namespace {
         b = temp;
     }
 
-    // Valida fechas con formato YYYY-MM-DD (comparacion lexicografica valida en ISO)
     bool esFechaValidaISO(const string& fecha) {
         return fecha.size() == 10 &&
                fecha[4] == '-' &&
