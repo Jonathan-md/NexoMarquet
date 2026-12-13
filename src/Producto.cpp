@@ -11,3 +11,43 @@ Producto::Producto(string cod, string nom, int prec, int st, bool act){
 Producto::~Producto(){
 
 }
+
+string Producto::getCodigo(){
+    return codigo;
+}
+
+string Producto::getNombre(){
+    return nombre;
+}
+
+int Producto::getPrecio(){
+    return precio;
+}
+
+int Producto::getStock(){
+    return stock;
+}
+
+bool Producto::getActivo(){
+    return activo;
+}
+
+bool Producto::setNombre(string nom){
+    if(nom!=""){
+        nombre=nom;
+        return true;
+    }
+    return false;
+}
+
+bool Producto::setPrecio(int prec){
+    if(prec>0){
+        precio=prec;
+        return true;
+    }
+    return false;
+}
+
+void Producto::setActivo(bool act){
+    activo=act;
+}
