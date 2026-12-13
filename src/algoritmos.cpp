@@ -115,3 +115,25 @@ int buscarProductosPorNombre(Inventario& inventario, const string& criterio, Pro
     return encontrados;
 }
 
+int contarProductosVencidos(Inventario& inventario, const string& fechaActual) {
+    if (!esFechaValidaISO(fechaActual)) return 0;
+
+    int total = inventario.getCantidadProductos();
+    int vencidos = 0;
+
+    for (int i = 0; i < total; i++) {
+        Producto* p = inventario.getProducto(i);
+        if (p == nullptr) continue;
+
+        char tipo = p->getTipo();
+        if (tipo == 'P' || tipo == 'p') {
+            string fechaVenc = p->getFechaVencimiento();
+            if (esFechaValidaISO(fechaVenc) && fechaVenc < fechaActual) {
+                vencidos++;
+            }
+        }
+    }
+
+    return vencidos;
+}
+
