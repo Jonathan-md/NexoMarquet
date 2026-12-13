@@ -136,4 +136,31 @@ int contarProductosVencidos(Inventario& inventario, const string& fechaActual) {
 
     return vencidos;
 }
+void mostrarProductosVencidos(Inventario& inventario, const string& fechaActual) {
+    if (!esFechaValidaISO(fechaActual)) {
+        cout << "Fecha invalida. Use formato YYYY-MM-DD.\n";
+        return;
+    }
+
+    int total = inventario.getCantidadProductos();
+    int encontrados = 0;
+
+    for (int i = 0; i < total; i++) {
+        Producto* p = inventario.getProducto(i);
+        if (p == nullptr) continue;
+
+        char tipo = p->getTipo();
+        if (tipo == 'P' || tipo == 'p') {
+            string fechaVenc = p->getFechaVencimiento();
+            if (esFechaValidaISO(fechaVenc) && fechaVenc < fechaActual) {
+                p->mostrarDatos();
+                encontrados++;
+            }
+        }
+    }
+
+    if (encontrados == 0) {
+        cout << "No hay productos vencidos a la fecha " << fechaActual << ".\n";
+    }
+}
 
