@@ -36,3 +36,48 @@ namespace {
     }
 }
 
+int cargarProductosDesdeArchivo(const string& rutaArchivo, Inventario& inventario) {
+    ifstream archivo(rutaArchivo.c_str());
+    if (!archivo.is_open()) {
+        return 0;
+    }
+
+    string linea;
+    int cargados = 0;
+
+    while (getline(archivo, linea)) {
+        if (linea.empty()) continue;
+
+        string campos[7];
+        int numCampos = separarCampos(linea, ';', campos, 7);
+        if (numCampos < 6) continue;
+
+        char tipo = campos[0].empty() ? 'N' : campos[0][0];
+        string codigo = campos[1];
+        string nombre = campos[2];
+        int precio = parsearEnteroSeguro(campos[3], 0);
+        int stock = parsearEnteroSeguro(campos[4], 0);
+        bool activo = (parsearEnteroSeguro(campos[5], 1) != 0);
+        string fechaVencimiento = (numCampos >= 7 && !campos[6].empty()) ? campos[6] : "N/A";
+
+        Producto* nuevoProducto = nullptr;
+
+        if (tipo == 'P' || tipo == 'p') {
+            string fecha = (fechaVencimiento == "N/A") ? "" : fechaVencimiento;
+            nuevoProducto = new ProductoPerecedero(codigo, nombre, precio, stock, activo, fecha);
+        } else {
+            nuevoProducto = new ProductoNoPerecedero(codigo, nombre, precio, stock, activo);
+        }
+
+        if (inventario.registrarProducto(nuevoProducto)) {
+            cargados++;
+        } else {
+            
+            delete nuevoProducto;
+        }
+    }
+
+    archivo.close();
+    return cargados;
+}
+
