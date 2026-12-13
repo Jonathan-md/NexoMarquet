@@ -76,3 +76,21 @@ void ordenarPorStock(Producto* arr[], int n, bool ascendente) {
     }
 }
 
+void ordenarPorNombre(Producto* arr[], int n, bool ascendente) {
+    if (arr == nullptr || n <= 1) return;
+
+    for (int i = 0; i < n - 1; i++) {
+        for (int j = 0; j < n - 1 - i; j++) {
+            if (arr[j] == nullptr || arr[j + 1] == nullptr) continue;
+
+            string n1 = aMinusculas(arr[j]->getNombre());
+            string n2 = aMinusculas(arr[j + 1]->getNombre());
+
+            bool debeIntercambiar = ascendente ? (n1 > n2) : (n1 < n2);
+            if (debeIntercambiar) {
+                intercambiar(arr[j], arr[j + 1]);
+            }
+        }
+    }
+}
+
