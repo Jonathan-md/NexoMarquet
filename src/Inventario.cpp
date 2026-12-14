@@ -114,3 +114,31 @@ bool Inventario::darBajaProducto(string codigo){
     producto->setActivo(false);
     return true;
 }
+
+bool Inventario::registrarEntrada(string codigo, int cantidad){
+    Producto* producto=buscarProducto(codigo);
+
+    if(producto==0){
+        return false;
+    }
+
+    if(!producto->getActivo()){
+        return false;
+    }
+
+    return producto->aumentarStock(cantidad);
+}
+
+bool Inventario::descontarStock(string codigo, int cantidad){
+    Producto* producto=buscarProducto(codigo);
+
+    if(producto==0){
+        return false;
+    }
+
+    if(!producto->getActivo()){
+        return false;
+    }
+
+    return producto->disminuirStock(cantidad);
+}
