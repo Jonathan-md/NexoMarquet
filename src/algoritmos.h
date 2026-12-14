@@ -20,6 +20,5 @@ void mostrarProductosVencidos(Inventario& inventario, const string& fechaActual)
 
 long long calcularValorTotalInventario(Inventario& inventario);
 long long calcularTotalVentas(const RegistroVenta ventas[], int cantidadVentas);
-int calcularUnidadesVendidasProducto(const DetalleVenta detalles[], int cantidadDetalles, const string& codigoProducto);
-
+int calcularUnidadesVendidasProducto(const RegistroDetalleVenta detalles[], int cantidadDetalles, const string& codigoProducto);
 #endif
