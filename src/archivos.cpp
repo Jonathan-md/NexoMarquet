@@ -110,7 +110,7 @@ bool guardarProductosEnArchivo(const string& rutaArchivo, Inventario& inventario
     archivo.close();
     return true;
 }
-int cargarDetallesVenta(const string& rutaArchivo, DetalleVenta detalles[], int capacidadMaxima) {
+int cargarDetallesVenta(const string& rutaArchivo, RegistroDetalleVenta detalles[], int capacidadMaxima) {
     ifstream archivo(rutaArchivo.c_str());
     if (!archivo.is_open() || capacidadMaxima <= 0) {
         return 0;
@@ -136,7 +136,7 @@ int cargarDetallesVenta(const string& rutaArchivo, DetalleVenta detalles[], int 
     archivo.close();
     return count;
 }
-bool guardarDetalleVenta(const string& rutaArchivo, const DetalleVenta& detalle) {
+bool guardarDetalleVenta(const string& rutaArchivo, const RegistroDetalleVenta& detalle) {
     ofstream archivo(rutaArchivo.c_str(), ios::app);
     if (!archivo.is_open()) {
         return false;
