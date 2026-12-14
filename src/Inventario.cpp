@@ -142,3 +142,17 @@ bool Inventario::descontarStock(string codigo, int cantidad){
 
     return producto->disminuirStock(cantidad);
 }
+
+bool Inventario::validarVenta(string codigo, int cantidad, string fechaActual){
+    Producto* producto=buscarProducto(codigo);
+
+    if(producto==0){
+        return false;
+    }
+
+    if(cantidad<=0 || cantidad>producto->getStock()){
+        return false;
+    }
+
+    return producto->puedeVenderse(fechaActual);
+}
