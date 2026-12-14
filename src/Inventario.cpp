@@ -156,3 +156,18 @@ bool Inventario::validarVenta(string codigo, int cantidad, string fechaActual){
 
     return producto->puedeVenderse(fechaActual);
 }
+
+void Inventario::mostrarStockCritico(){
+    bool encontrado=false;
+    for(int i=0;i<cantidadProductos;i++){
+        if(productos[i]->getActivo() && productos[i]->getStock()<=stockMinimo){
+            productos[i]->mostrarDatos();
+            cout<<endl;
+            encontrado=true;
+        }
+    }
+
+    if(!encontrado){
+        cout<<"No hay productos con stock critico."<<endl;
+    }
+}
