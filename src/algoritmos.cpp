@@ -191,7 +191,7 @@ long long calcularTotalVentas(const RegistroVenta ventas[], int cantidadVentas) 
     return suma;
 }
 
-int calcularUnidadesVendidasProducto(const DetalleVenta detalles[], int cantidadDetalles, const string& codigoProducto) {
+int calcularUnidadesVendidasProducto(const RegistroDetalleVenta detalles[], int cantidadDetalles, const string& codigoProducto) {
     if (detalles == nullptr || cantidadDetalles <= 0) return 0;
 
     int unidades = 0;
