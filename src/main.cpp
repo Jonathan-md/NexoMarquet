@@ -8,6 +8,8 @@
 #include <limits>
 #include <stdexcept>
 #include <cstdlib>
+#include <vector>
+#include <algorithm>
 #include "Venta.h"
 #include "archivos.h"
 
@@ -333,6 +335,95 @@ void nuevaVenta(Inventario& inventario){
     }while(true);
 }
 
+
+void historialVentas(){
+    cout<<"\n=== HISTORIAL DE VENTAS ===\n";
+
+    try{
+        string texto=leerTexto("data/data-ventas.txt");
+        auto capacidad=count(texto.begin(),texto.end(),'\n');
+
+        if(capacidad>numeric_limits<int>::max())
+            throw runtime_error("Demasiados registros");
+
+        vector<RegistroVenta> ventas(capacidad);
+        int n=cargarVentas("data/data-ventas.txt",ventas.data(),static_cast<int>(capacidad));
+
+        if(n==0){
+            cout<<"No hay ventas registradas\n";
+            return;
+        }
+
+        cout<<left<<setw(12)<<"Codigo"
+            <<setw(16)<<"Fecha"<<"Total (S/)\n";
+
+        for(int i=0;i<n;i++){
+            cout<<left<<setw(12)<<ventas[i].idVenta
+                <<setw(16)<<ventas[i].fecha
+                <<fixed<<setprecision(2)
+                <<ventas[i].total/100.0<<endl;
+        }
+
+        string id;
+        cout<<"Codigo de venta (Enter para volver): ";
+
+        if(!getline(cin,id) || id.empty())
+            return;
+
+        int pos=0;
+        while(pos<n && ventas[pos].idVenta!=id)
+            pos++;
+
+        if(pos==n){
+            cout<<"Venta no encontrada\n";
+            return;
+        }
+
+        texto=leerTexto("data/data-detalles.txt");
+        capacidad=count(texto.begin(),texto.end(),'\n');
+
+        if(capacidad>numeric_limits<int>::max())
+            throw runtime_error("Demasiados registros");
+
+        vector<RegistroDetalleVenta> detalles(capacidad);
+        int m=cargarDetallesVenta("data/data-detalles.txt",detalles.data(),static_cast<int>(capacidad));
+
+        cout<<"\n=== VENTA "<<id<<" ===\n";
+        cout<<left<<setw(12)<<"Producto"
+            <<setw(10)<<"Cantidad"
+            <<setw(14)<<"Precio (S/)"
+            <<"Subtotal (S/)\n";
+
+        bool encontrado=false;
+
+        for(int i=0;i<m;i++){
+            const auto& d=detalles[i];
+
+            if(d.idVenta!=id)
+                continue;
+
+            encontrado=true;
+
+            cout<<left<<setw(12)<<d.codigoProducto
+                <<setw(10)<<d.cantidad
+                <<setw(14)<<fixed<<setprecision(2)
+                <<d.precioUnitario/100.0
+                <<(1LL*d.cantidad*d.precioUnitario)/100.0
+                <<endl;
+        }
+
+        if(!encontrado)
+            cout<<"No hay productos registrados para esta venta\n";
+
+        cout<<"Total: S/ "<<fixed<<setprecision(2)
+            <<ventas[pos].total/100.0<<endl;
+
+    }catch(const exception& e){
+        cout<<e.what()<<endl;
+    }
+}
+
+
 int main(){
     Inventario inventario;
 
@@ -356,10 +447,12 @@ int main(){
             break;
         if(opcion=="0")
             break;
-        if(opcion=="4")
-            nuevaVenta(inventario);
-        else if(opcion.size()==1 && opcion[0]>='1' && opcion[0]<='7')
-            cout<<"pendiente\n";
+		if(opcion=="4")
+		    nuevaVenta(inventario);
+		else if(opcion=="6")
+		    historialVentas();
+		else if(opcion.size()==1 && opcion[0]>='1' && opcion[0]<='7')
+		    cout<<"pendiente\n";
         else
             cout<<"incorrecto\n";
 
