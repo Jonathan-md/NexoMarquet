@@ -22,7 +22,7 @@ bool separarCamposExactos(const std::string& linea, char delimitador,
         campos[cantidad++] = campo;
     }
 
-    .
+    
     if (!linea.empty() && linea.back() == delimitador) {
         if (cantidad >= cantidadEsperada) return false;
         campos[cantidad++] = "";
