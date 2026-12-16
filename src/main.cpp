@@ -101,8 +101,33 @@ void nuevaVenta(Inventario& inventario){
             <<d.calcularSubtotal()/100.0<<endl;
     }
 
-    cout<<"Total: S/ "<<fixed<<setprecision(2)
+    
+    if(v.getDetalles().empty()){
+        cout<<"No hay productos en el carrito\n";
+        return;
+    }
+
+    cout<<"\nTotal: S/ "<<fixed<<setprecision(2)
         <<v.calcularTotal()/100.0<<endl;
+
+    string confirmar;
+    do{
+        cout<<"Confirmar venta? (s/n): ";
+        if(!getline(cin,confirmar))
+            return;
+
+        if(confirmar=="s" || confirmar=="S"){
+            cout<<"Venta confirmada, pendiente de registro\n";
+            return;
+        }
+
+        if(confirmar=="n" || confirmar=="N"){
+            cout<<"Venta cancelada\n";
+            return;
+        }
+
+        cout<<"Escoge s o n\n";
+    }while(true);
 }
 
 int main(){
