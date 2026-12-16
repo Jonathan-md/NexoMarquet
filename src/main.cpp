@@ -2,6 +2,7 @@
 #include <string>
 #include <sstream>
 #include <iomanip>
+#include <ctime>
 #include "Venta.h"
 #include "archivos.h"
 
@@ -19,8 +20,27 @@ bool leerEntero(int& numero,int minimo){
     return false;
 }
 
+
+string fechaActual(){
+    time_t ahora=time(nullptr);
+    tm* fecha=localtime(&ahora);
+    char texto[11];
+
+    if(fecha==nullptr || strftime(texto,sizeof(texto),"%Y-%m-%d",fecha)==0)
+        return "";
+
+    return texto;
+}
+
 void nuevaVenta(Inventario& inventario){
-    Venta v("BORRADOR","pendiente");
+    string fecha=fechaActual();
+
+    if(fecha.empty()){
+        cout<<"No se pudo obtener la fecha\n";
+        return;
+    }
+
+    Venta v("BORRADOR",fecha);
     string codigo;
     int cantidad,precio;
 
@@ -40,15 +60,39 @@ void nuevaVenta(Inventario& inventario){
             continue;
         }
 
+        if(!producto->puedeVenderse(fecha)){
+            cout<<"Producto vencido o sin stock\n";
+            continue;
+        }
+
+        int reservado=0;
+        for(const auto& detalle:v.getDetalles()){
+            if(detalle.getCodigoProducto()==codigo)
+                reservado+=detalle.getCantidad();
+        }
+
+        int disponible=producto->getStock()-reservado;
+
+        if(disponible<=0){
+            cout<<"No quedan unidades disponibles\n";
+            continue;
+        }
+
         precio=producto->getPrecio();
 
         cout<<"Producto: "<<producto->getNombre()<<endl;
         cout<<"Precio: S/ "<<fixed<<setprecision(2)
             <<precio/100.0<<endl;
+        cout<<"Disponible: "<<disponible<<endl;
 
         cout<<"Cantidad: ";
         if(!leerEntero(cantidad,1))
             return;
+
+        if(cantidad>disponible || !inventario.validarVenta(codigo,cantidad,fecha)){
+            cout<<"Cantidad superior al stock disponible o venta no valida\n";
+            continue;
+        }
 
         DetalleVenta d(codigo,cantidad,precio);
         v.agregarDetalle(d);
