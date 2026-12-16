@@ -32,6 +32,26 @@ string fechaActual(){
     return texto;
 }
 
+
+bool aplicarVenta(Inventario& inventario,const Venta& v){
+    const auto& detalles=v.getDetalles();
+    size_t i=0;
+
+    for(;i<detalles.size();i++){
+        const auto& d=detalles[i];
+
+        if(!inventario.descontarStock(d.getCodigoProducto(),d.getCantidad())){
+            while(i>0){
+                --i;
+                inventario.registrarEntrada(detalles[i].getCodigoProducto(),detalles[i].getCantidad());
+            }
+            return false;
+        }
+    }
+
+    return true;
+}
+
 void nuevaVenta(Inventario& inventario){
     string fecha=fechaActual();
 
@@ -116,10 +136,14 @@ void nuevaVenta(Inventario& inventario){
         if(!getline(cin,confirmar))
             return;
 
-        if(confirmar=="s" || confirmar=="S"){
-            cout<<"Venta confirmada, pendiente de registro\n";
-            return;
-        }
+		if(confirmar=="s" || confirmar=="S"){
+		    if(aplicarVenta(inventario,v))
+		        cout<<"Stock actualizado\n";
+		    else
+		        cout<<"No se pudo realizar la venta\n";
+		
+		    return;
+		}
 
         if(confirmar=="n" || confirmar=="N"){
             cout<<"Venta cancelada\n";
