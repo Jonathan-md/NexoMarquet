@@ -4,7 +4,7 @@
 using namespace std;
 
 class Producto{
-    private:
+    protected:
         string codigo;
         string nombre;
         int precio;
