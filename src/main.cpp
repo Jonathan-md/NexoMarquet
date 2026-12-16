@@ -823,6 +823,245 @@ void menuProductos(Inventario& inventario){
     }while(true);
 }
 
+bool registrarCompraCompleta(Inventario& inventario,RegistroCompra& compra){
+    const string rutas[]={
+        "data/data-compras.txt",
+        "data/data-produtos.txt"
+    };
+
+    int respaldados=0,instalados=0;
+    bool stockAplicado=false,preparar=false;
+
+    try{
+        for(const string& r:rutas){
+            if(filesystem::exists(r+".tmp") || filesystem::exists(r+".bak"))
+                throw runtime_error("Hay un respaldo pendiente: "+r);
+        }
+
+        string texto=leerTexto(rutas[0]);
+        leerTexto(rutas[1]);
+        preparar=true;
+
+        for(long long n=1;;n++){
+            ostringstream codigo;
+            codigo<<'C'<<setw(3)<<setfill('0')<<n;
+            compra.idCompra=codigo.str();
+
+            if(("\n"+texto).find("\n"+compra.idCompra+";")==string::npos)
+                break;
+        }
+
+        escribirTexto(rutas[0]+".tmp",texto);
+
+        if(!guardarCompra(rutas[0]+".tmp",compra))
+            throw runtime_error("No se pudo guardar compra");
+
+        texto+=compra.idCompra+";"+compra.fecha+";"+compra.codigoProducto+";"
+            +to_string(compra.cantidad)+";"+to_string(compra.costoUnitario)+"\n";
+
+        if(leerTexto(rutas[0]+".tmp")!=texto)
+            throw runtime_error("No se pudo verificar compra");
+
+        if(!inventario.registrarEntrada(compra.codigoProducto,compra.cantidad))
+            throw runtime_error("No se pudo aumentar stock");
+
+        stockAplicado=true;
+
+        if(!guardarProductosEnArchivo(rutas[1]+".tmp",inventario))
+            throw runtime_error("No se pudo guardar stock");
+
+        ostringstream esperado;
+
+        for(int i=0;i<inventario.getCantidadProductos();i++){
+            Producto* p=inventario.getProducto(i);
+            string fecha=p->getFechaVencimiento();
+
+            if(!fecha.empty() && fecha.back()=='\r')
+                fecha.pop_back();
+
+            esperado<<p->getTipo()<<';'<<p->getCodigo()<<';'
+                <<p->getNombre()<<';'<<p->getPrecio()<<';'
+                <<p->getStock()<<';'<<(p->getActivo()?1:0)<<';'
+                <<(fecha.empty()?"N/A":fecha)<<'\n';
+        }
+
+        if(leerTexto(rutas[1]+".tmp")!=esperado.str())
+            throw runtime_error("No se pudo verificar stock");
+
+        for(const string& r:rutas){
+            filesystem::rename(r,r+".bak");
+            respaldados++;
+        }
+
+        for(const string& r:rutas){
+            filesystem::rename(r+".tmp",r);
+            instalados++;
+        }
+
+    }catch(const exception& e){
+        cerr<<e.what()<<endl;
+        bool recuperado=true;
+
+        for(int i=0;i<instalados;i++){
+            error_code ec;
+            filesystem::remove(rutas[i],ec);
+            if(ec)
+                recuperado=false;
+        }
+
+        for(int i=0;i<respaldados;i++){
+            error_code ec;
+            filesystem::rename(rutas[i]+".bak",rutas[i],ec);
+            if(ec)
+                recuperado=false;
+        }
+
+        if(stockAplicado && !inventario.descontarStock(
+            compra.codigoProducto,compra.cantidad))
+            recuperado=false;
+
+        if(!recuperado){
+            cerr<<"Error de recuperacion. Conserva los respaldos.\n";
+            exit(1);
+        }
+
+        if(preparar){
+            for(const string& r:rutas){
+                error_code ec;
+                filesystem::remove(r+".tmp",ec);
+            }
+        }
+
+        return false;
+    }
+
+    for(const string& r:rutas){
+        error_code ec;
+        filesystem::remove(r+".bak",ec);
+
+        if(ec)
+            cerr<<"Queda un respaldo pendiente: "<<r<<endl;
+    }
+
+    return true;
+}
+
+void menuCompras(Inventario& inventario){
+    string opcion,codigo,confirmar;
+    int cantidad,costo;
+
+    do{
+        cout<<"\n=== COMPRAS ===\n";
+        cout<<"1. Registrar compra\n";
+        cout<<"2. Historial de compras\n";
+        cout<<"0. Volver\n";
+        cout<<"Escoge algo: ";
+
+        if(!getline(cin,opcion) || opcion=="0")
+            return;
+
+        if(opcion=="2"){
+            try{
+                string texto=leerTexto("data/data-compras.txt");
+                auto capacidad=count(texto.begin(),texto.end(),'\n');
+
+                if(capacidad>numeric_limits<int>::max())
+                    throw runtime_error("Demasiados registros");
+
+                vector<RegistroCompra> compras(capacidad);
+
+                int n=cargarCompras("data/data-compras.txt",
+                    compras.data(),static_cast<int>(capacidad));
+
+                cout<<left<<setw(10)<<"Codigo"
+                    <<setw(14)<<"Fecha"
+                    <<setw(12)<<"Producto"
+                    <<setw(10)<<"Cantidad"
+                    <<"Costo unit. (S/)\n";
+
+                for(int i=0;i<n;i++){
+                    const auto& c=compras[i];
+
+                    cout<<left<<setw(10)<<c.idCompra
+                        <<setw(14)<<c.fecha
+                        <<setw(12)<<c.codigoProducto
+                        <<setw(10)<<c.cantidad
+                        <<fixed<<setprecision(2)
+                        <<c.costoUnitario/100.0<<endl;
+                }
+
+                if(n==0)
+                    cout<<"No hay compras registradas\n";
+
+            }catch(const exception& e){
+                cout<<e.what()<<endl;
+            }
+
+            continue;
+        }
+
+        if(opcion!="1"){
+            cout<<"incorrecto\n";
+            continue;
+        }
+
+        cout<<"Codigo: ";
+        if(!getline(cin,codigo))
+            return;
+
+        Producto* p=inventario.buscarProducto(codigo);
+
+        if(p==nullptr || !p->getActivo()){
+            cout<<"Producto no disponible\n";
+            continue;
+        }
+
+        cout<<"Producto: "<<p->getNombre()<<endl;
+        cout<<"Stock actual: "<<p->getStock()<<endl;
+
+        cout<<"Cantidad: ";
+        if(!leerEntero(cantidad,1))
+            return;
+
+        if(cantidad>numeric_limits<int>::max()-p->getStock()){
+            cout<<"Cantidad fuera del limite\n";
+            continue;
+        }
+
+        cout<<"Costo unitario en centimos: ";
+        if(!leerEntero(costo,1))
+            return;
+
+        cout<<"Total compra: S/ "<<fixed<<setprecision(2)
+            <<(1LL*cantidad*costo)/100.0<<endl;
+
+        cout<<"Confirmar compra? (s/n): ";
+        if(!getline(cin,confirmar))
+            return;
+
+        if(confirmar!="s" && confirmar!="S"){
+            cout<<"Compra cancelada\n";
+            continue;
+        }
+
+        string fecha=fechaActual();
+
+        if(fecha.empty()){
+            cout<<"Fecha no disponible\n";
+            continue;
+        }
+
+        RegistroCompra compra{"",fecha,codigo,cantidad,costo};
+
+        if(registrarCompraCompleta(inventario,compra))
+            cout<<"Compra "<<compra.idCompra
+                <<" registrada. Stock: "<<p->getStock()<<endl;
+        else
+            cout<<"No se pudo registrar compra\n";
+
+    }while(true);
+}
+
 int main(){
     Inventario inventario;
 
@@ -846,23 +1085,22 @@ int main(){
             break;
         if(opcion=="0")
             break;
-		if(opcion=="1")
-	    	menuProductos(inventario);
-		else if(opcion=="3")
-    		menuInventario(inventario);
-		else if(opcion=="4")
-	    	nuevaVenta(inventario);
-		else if(opcion=="5")
-		    menuBusqueda(inventario);
-		else if(opcion=="6")
-		    historialVentas();
-		else if(opcion=="7")
-    		menuReportes(inventario);
-		else if(opcion.size()==1 && opcion[0]>='1' && opcion[0]<='7')
-		    cout<<"pendiente\n";
+        if(opcion=="1")
+            menuProductos(inventario);
+        else if(opcion=="2")
+            menuCompras(inventario);
+        else if(opcion=="3")
+            menuInventario(inventario);
+        else if(opcion=="4")
+            nuevaVenta(inventario);
+        else if(opcion=="5")
+            menuBusqueda(inventario);
+        else if(opcion=="6")
+            historialVentas();
+        else if(opcion=="7")
+            menuReportes(inventario);
         else
             cout<<"incorrecto\n";
-
     }while(true);
 
     return 0;
