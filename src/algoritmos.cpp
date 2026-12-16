@@ -1,204 +1,201 @@
 #include "algoritmos.h"
+#include "Inventario.h"
+
 #include <iostream>
 #include <cctype>
+#include <limits>
 
 namespace {
-    string aMinusculas(const string& texto) {
-        string res = texto;
-        for (size_t i = 0; i < res.size(); i++) {
-            res[i] = static_cast<char>(tolower(static_cast<unsigned char>(res[i])));
-        }
-        return res;
-    }
 
-    void intercambiar(Producto*& a, Producto*& b) {
-        Producto* temp = a;
-        a = b;
-        b = temp;
+std::string aMinusculas(const std::string& texto) {
+    std::string resultado(texto);
+    for (std::string::size_type i = 0; i < resultado.size(); ++i) {
+        resultado[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(resultado[i])));
     }
+    return resultado;
+}
 
-    bool esFechaValidaISO(const string& fecha) {
-        return fecha.size() == 10 &&
-               fecha[4] == '-' &&
-               fecha[7] == '-' &&
-               fecha != "N/A";
+bool diasDeMes(int anio, int mes, int& dias) {
+    static const int diasPorMes[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (mes < 1 || mes > 12) return false;
+    dias = diasPorMes[mes - 1];
+    const bool bisiesto = (anio % 400 == 0) || (anio % 4 == 0 && anio % 100 != 0);
+    if (mes == 2 && bisiesto) ++dias;
+    return true;
+}
+
+void intercambiar(Producto*& a, Producto*& b) {
+    Producto* temporal = a;
+    a = b;
+    b = temporal;
+}
+
+} // namespace
+
+bool esFechaValidaISO(const std::string& fecha) {
+    if (fecha.size() != 10 || fecha[4] != '-' || fecha[7] != '-') return false;
+    int digitos[] = {0, 1, 2, 3, 5, 6, 8, 9};
+    for (int i = 0; i < 8; ++i) {
+        if (fecha[digitos[i]] < '0' || fecha[digitos[i]] > '9') return false;
     }
+    const int anio = (fecha[0] - '0') * 1000 + (fecha[1] - '0') * 100 +
+                     (fecha[2] - '0') * 10 + (fecha[3] - '0');
+    const int mes = (fecha[5] - '0') * 10 + (fecha[6] - '0');
+    const int dia = (fecha[8] - '0') * 10 + (fecha[9] - '0');
+    int maximo = 0;
+    return anio >= 1 && diasDeMes(anio, mes, maximo) && dia >= 1 && dia <= maximo;
 }
 
 int copiarPunterosInventario(Inventario& inventario, Producto* destino[], int capacidadMaxima) {
-    int total = inventario.getCantidadProductos();
-    if (total > capacidadMaxima) {
-        total = capacidadMaxima;
-    }
-
+    if (destino == nullptr || capacidadMaxima <= 0) return 0;
+    const int total = inventario.getCantidadProductos();
     int copiados = 0;
-    for (int i = 0; i < total; i++) {
-        Producto* p = inventario.getProducto(i);
-        if (p != nullptr) {
-            destino[copiados] = p;
-            copiados++;
-        }
+    for (int i = 0; i < total && copiados < capacidadMaxima; ++i) {
+        Producto* producto = inventario.getProducto(i);
+        if (producto != nullptr) destino[copiados++] = producto;
     }
     return copiados;
 }
 
 void ordenarPorPrecio(Producto* arr[], int n, bool ascendente) {
     if (arr == nullptr || n <= 1) return;
-
-    for (int i = 0; i < n - 1; i++) {
-        for (int j = 0; j < n - 1 - i; j++) {
-            if (arr[j] == nullptr || arr[j + 1] == nullptr) continue;
-
-            int p1 = arr[j]->getPrecio();
-            int p2 = arr[j + 1]->getPrecio();
-
-            bool debeIntercambiar = ascendente ? (p1 > p2) : (p1 < p2);
-            if (debeIntercambiar) {
-                intercambiar(arr[j], arr[j + 1]);
+    for (int limite = n - 1; limite > 0; --limite) {
+        bool huboIntercambio = false;
+        for (int j = 0; j < limite; ++j) {
+            bool cambiar = arr[j] == nullptr && arr[j + 1] != nullptr;
+            if (arr[j] != nullptr && arr[j + 1] != nullptr) {
+                cambiar = ascendente ? arr[j]->getPrecio() > arr[j + 1]->getPrecio()
+                                     : arr[j]->getPrecio() < arr[j + 1]->getPrecio();
             }
+            if (cambiar) { intercambiar(arr[j], arr[j + 1]); huboIntercambio = true; }
         }
+        if (!huboIntercambio) break;
     }
 }
 
 void ordenarPorStock(Producto* arr[], int n, bool ascendente) {
     if (arr == nullptr || n <= 1) return;
-
-    for (int i = 0; i < n - 1; i++) {
-        for (int j = 0; j < n - 1 - i; j++) {
-            if (arr[j] == nullptr || arr[j + 1] == nullptr) continue;
-
-            int s1 = arr[j]->getStock();
-            int s2 = arr[j + 1]->getStock();
-
-            bool debeIntercambiar = ascendente ? (s1 > s2) : (s1 < s2);
-            if (debeIntercambiar) {
-                intercambiar(arr[j], arr[j + 1]);
+    for (int limite = n - 1; limite > 0; --limite) {
+        bool huboIntercambio = false;
+        for (int j = 0; j < limite; ++j) {
+            bool cambiar = arr[j] == nullptr && arr[j + 1] != nullptr;
+            if (arr[j] != nullptr && arr[j + 1] != nullptr) {
+                cambiar = ascendente ? arr[j]->getStock() > arr[j + 1]->getStock()
+                                     : arr[j]->getStock() < arr[j + 1]->getStock();
             }
+            if (cambiar) { intercambiar(arr[j], arr[j + 1]); huboIntercambio = true; }
         }
+        if (!huboIntercambio) break;
     }
 }
 
 void ordenarPorNombre(Producto* arr[], int n, bool ascendente) {
     if (arr == nullptr || n <= 1) return;
-
-    for (int i = 0; i < n - 1; i++) {
-        for (int j = 0; j < n - 1 - i; j++) {
-            if (arr[j] == nullptr || arr[j + 1] == nullptr) continue;
-
-            string n1 = aMinusculas(arr[j]->getNombre());
-            string n2 = aMinusculas(arr[j + 1]->getNombre());
-
-            bool debeIntercambiar = ascendente ? (n1 > n2) : (n1 < n2);
-            if (debeIntercambiar) {
+    for (int limite = n - 1; limite > 0; --limite) {
+        bool huboIntercambio = false;
+        for (int j = 0; j < limite; ++j) {
+            Producto* a = arr[j];
+            Producto* b = arr[j + 1];
+            bool cambiar = a == nullptr && b != nullptr;
+            if (a != nullptr && b != nullptr) {
+                const std::string nombreA = aMinusculas(a->getNombre());
+                const std::string nombreB = aMinusculas(b->getNombre());
+                cambiar = ascendente ? nombreA > nombreB : nombreA < nombreB;
+            }
+            if (cambiar) {
                 intercambiar(arr[j], arr[j + 1]);
+                huboIntercambio = true;
             }
         }
+        if (!huboIntercambio) break;
     }
 }
 
-int buscarProductosPorNombre(Inventario& inventario, const string& criterio, Producto* resultados[], int capacidadMaxima) {
+int buscarProductosPorNombre(Inventario& inventario, const std::string& criterio,
+                             Producto* resultados[], int capacidadMaxima) {
     if (resultados == nullptr || capacidadMaxima <= 0) return 0;
-
-    string criterioLower = aMinusculas(criterio);
-    int total = inventario.getCantidadProductos();
+    const std::string criterioNormalizado = aMinusculas(criterio);
+    const int total = inventario.getCantidadProductos();
     int encontrados = 0;
-
-    for (int i = 0; i < total && encontrados < capacidadMaxima; i++) {
-        Producto* p = inventario.getProducto(i);
-        if (p == nullptr) continue;
-
-        string nombreLower = aMinusculas(p->getNombre());
-        if (nombreLower.find(criterioLower) != string::npos) {
-            resultados[encontrados] = p;
-            encontrados++;
+    for (int i = 0; i < total && encontrados < capacidadMaxima; ++i) {
+        Producto* producto = inventario.getProducto(i);
+        if (producto != nullptr &&
+            aMinusculas(producto->getNombre()).find(criterioNormalizado) != std::string::npos) {
+            resultados[encontrados++] = producto;
         }
     }
-
     return encontrados;
 }
 
-int contarProductosVencidos(Inventario& inventario, const string& fechaActual) {
+Producto* buscarProductoPorCodigo(Inventario& inventario, const std::string& codigo) {
+    if (codigo.empty()) return nullptr;
+    return inventario.buscarProducto(codigo);
+}
+
+int contarProductosVencidos(Inventario& inventario, const std::string& fechaActual) {
     if (!esFechaValidaISO(fechaActual)) return 0;
-
-    int total = inventario.getCantidadProductos();
+    const int total = inventario.getCantidadProductos();
     int vencidos = 0;
-
-    for (int i = 0; i < total; i++) {
-        Producto* p = inventario.getProducto(i);
-        if (p == nullptr) continue;
-
-        char tipo = p->getTipo();
-        if (tipo == 'P' || tipo == 'p') {
-            string fechaVenc = p->getFechaVencimiento();
-            if (esFechaValidaISO(fechaVenc) && fechaVenc < fechaActual) {
-                vencidos++;
-            }
-        }
+    for (int i = 0; i < total; ++i) {
+        Producto* producto = inventario.getProducto(i);
+        if (producto == nullptr) continue;
+        const std::string fechaVencimiento = producto->getFechaVencimiento();
+        if (esFechaValidaISO(fechaVencimiento) && fechaVencimiento < fechaActual) ++vencidos;
     }
-
     return vencidos;
 }
 
-void mostrarProductosVencidos(Inventario& inventario, const string& fechaActual) {
+void mostrarProductosVencidos(Inventario& inventario, const std::string& fechaActual) {
     if (!esFechaValidaISO(fechaActual)) {
-        cout << "Fecha invalida. Use formato YYYY-MM-DD.\n";
+        std::cout << "Fecha invalida. Use formato YYYY-MM-DD.\n";
         return;
     }
-
-    int total = inventario.getCantidadProductos();
+    const int total = inventario.getCantidadProductos();
     int encontrados = 0;
-
-    for (int i = 0; i < total; i++) {
-        Producto* p = inventario.getProducto(i);
-        if (p == nullptr) continue;
-
-        char tipo = p->getTipo();
-        if (tipo == 'P' || tipo == 'p') {
-            string fechaVenc = p->getFechaVencimiento();
-            if (esFechaValidaISO(fechaVenc) && fechaVenc < fechaActual) {
-                p->mostrarDatos();
-                encontrados++;
-            }
+    for (int i = 0; i < total; ++i) {
+        Producto* producto = inventario.getProducto(i);
+        if (producto == nullptr) continue;
+        const std::string fechaVencimiento = producto->getFechaVencimiento();
+        if (esFechaValidaISO(fechaVencimiento) && fechaVencimiento < fechaActual) {
+            producto->mostrarDatos();
+            ++encontrados;
         }
     }
-
     if (encontrados == 0) {
-        cout << "No hay productos vencidos a la fecha " << fechaActual << ".\n";
+        std::cout << "No hay productos vencidos a la fecha " << fechaActual << ".\n";
     }
 }
 
 long long calcularValorTotalInventario(Inventario& inventario) {
-    int total = inventario.getCantidadProductos();
+    const int total = inventario.getCantidadProductos();
     long long valorTotal = 0;
-
-    for (int i = 0; i < total; i++) {
-        Producto* p = inventario.getProducto(i);
-        if (p == nullptr) continue;
-
-        valorTotal += static_cast<long long>(p->getPrecio()) * static_cast<long long>(p->getStock());
+    for (int i = 0; i < total; ++i) {
+        Producto* producto = inventario.getProducto(i);
+        if (producto == nullptr || !producto->getActivo()) continue;
+        valorTotal += static_cast<long long>(producto->getPrecio()) * producto->getStock();
     }
-
     return valorTotal;
 }
 
-long long calcularTotalVentas(const RegistroVenta ventas[], int cantidadVentas) {
-    if (ventas == nullptr || cantidadVentas <= 0) return 0;
-
+long long calcularTotalVentas(const std::vector<Venta>& ventas) {
     long long suma = 0;
-    for (int i = 0; i < cantidadVentas; i++) {
-        suma += static_cast<long long>(ventas[i].total);
-    }
+    for (std::size_t i = 0; i < ventas.size(); ++i) suma += ventas[i].calcularTotal();
     return suma;
 }
 
-int calcularUnidadesVendidasProducto(const RegistroDetalleVenta detalles[], int cantidadDetalles, const string& codigoProducto) {
-    if (detalles == nullptr || cantidadDetalles <= 0) return 0;
-
-    int unidades = 0;
-    for (int i = 0; i < cantidadDetalles; i++) {
-        if (detalles[i].codigoProducto == codigoProducto) {
-            unidades += detalles[i].cantidad;
+int calcularUnidadesVendidasProducto(const std::vector<Venta>& ventas,
+                                     const std::string& codigoProducto) {
+    if (codigoProducto.empty()) return 0;
+    long long unidades = 0;
+    for (std::size_t i = 0; i < ventas.size(); ++i) {
+        const std::vector<DetalleVenta>& detalles = ventas[i].getDetalles();
+        for (std::size_t j = 0; j < detalles.size(); ++j) {
+            if (detalles[j].getCodigoProducto() == codigoProducto && detalles[j].getCantidad() > 0) {
+                unidades += detalles[j].getCantidad();
+            }
         }
     }
-    return unidades;
+    return unidades > std::numeric_limits<int>::max()
+               ? std::numeric_limits<int>::max()
+               : static_cast<int>(unidades);
 }

@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <vector>
 #include <algorithm>
+#include "Inventario.h"
 #include "Venta.h"
 #include "archivos.h"
 #include "algoritmos.h"
@@ -93,7 +94,7 @@ bool registrarVentaCompleta(Inventario& inventario,const Venta& v,string& id){
     const string rutas[]={
         "data/data-ventas.txt",
         "data/data-detalles.txt",
-        "data/data-produtos.txt"
+        "data/data-productos.txt"
     };
 
     int respaldados=0,instalados=0;
@@ -127,25 +128,19 @@ bool registrarVentaCompleta(Inventario& inventario,const Venta& v,string& id){
         escribirTexto(rutas[0]+".tmp",ventas);
         escribirTexto(rutas[1]+".tmp",detalles);
 
-        RegistroVenta registro{id,v.getFecha(),static_cast<int>(total)};
+        Venta registro(id,v.getFecha());
+        for(const auto& d:v.getDetalles())
+            registro.agregarDetalle(d);
 
-        if(!guardarVenta(rutas[0]+".tmp",registro))
+        if(!guardarVenta(rutas[0]+".tmp",rutas[1]+".tmp",registro))
             throw runtime_error("No se pudo guardar venta");
 
         ventas+=id+";"+v.getFecha()+";"+to_string(total)+"\n";
 
         for(const auto& d:v.getDetalles()){
-            RegistroDetalleVenta detalle{
-                id,d.getCodigoProducto(),d.getCantidad(),
-                d.getPrecioUnitarioCentimos()
-            };
-
-            if(!guardarDetalleVenta(rutas[1]+".tmp",detalle))
-                throw runtime_error("No se pudo guardar detalle");
-
-            detalles+=id+";"+detalle.codigoProducto+";"
-                +to_string(detalle.cantidad)+";"
-                +to_string(detalle.precioUnitario)+"\n";
+            detalles+=id+";"+d.getCodigoProducto()+";"
+                +to_string(d.getCantidad())+";"
+                +to_string(d.getPrecioUnitarioCentimos())+"\n";
         }
 
         if(leerTexto(rutas[0]+".tmp")!=ventas ||
@@ -343,14 +338,10 @@ void historialVentas(){
     cout<<"\n=== HISTORIAL DE VENTAS ===\n";
 
     try{
-        string texto=leerTexto("data/data-ventas.txt");
-        auto capacidad=count(texto.begin(),texto.end(),'\n');
-
-        if(capacidad>numeric_limits<int>::max())
-            throw runtime_error("Demasiados registros");
-
-        vector<RegistroVenta> ventas(capacidad);
-        int n=cargarVentas("data/data-ventas.txt",ventas.data(),static_cast<int>(capacidad));
+        vector<Venta> ventas;
+        int n=cargarVentas("data/data-ventas.txt","data/data-detalles.txt",ventas);
+        if(n<0)
+            throw runtime_error("No se pudieron cargar las ventas");
 
         if(n==0){
             cout<<"No hay ventas registradas\n";
@@ -361,10 +352,10 @@ void historialVentas(){
             <<setw(16)<<"Fecha"<<"Total (S/)\n";
 
         for(int i=0;i<n;i++){
-            cout<<left<<setw(12)<<ventas[i].idVenta
-                <<setw(16)<<ventas[i].fecha
+            cout<<left<<setw(12)<<ventas[i].getCodigo()
+                <<setw(16)<<ventas[i].getFecha()
                 <<fixed<<setprecision(2)
-                <<ventas[i].total/100.0<<endl;
+                <<ventas[i].calcularTotal()/100.0<<endl;
         }
 
         string id;
@@ -374,7 +365,7 @@ void historialVentas(){
             return;
 
         int pos=0;
-        while(pos<n && ventas[pos].idVenta!=id)
+        while(pos<n && ventas[pos].getCodigo()!=id)
             pos++;
 
         if(pos==n){
@@ -382,14 +373,7 @@ void historialVentas(){
             return;
         }
 
-        texto=leerTexto("data/data-detalles.txt");
-        capacidad=count(texto.begin(),texto.end(),'\n');
-
-        if(capacidad>numeric_limits<int>::max())
-            throw runtime_error("Demasiados registros");
-
-        vector<RegistroDetalleVenta> detalles(capacidad);
-        int m=cargarDetallesVenta("data/data-detalles.txt",detalles.data(),static_cast<int>(capacidad));
+        const auto& detalles=ventas[pos].getDetalles();
 
         cout<<"\n=== VENTA "<<id<<" ===\n";
         cout<<left<<setw(12)<<"Producto"
@@ -397,29 +381,20 @@ void historialVentas(){
             <<setw(14)<<"Precio (S/)"
             <<"Subtotal (S/)\n";
 
-        bool encontrado=false;
-
-        for(int i=0;i<m;i++){
-            const auto& d=detalles[i];
-
-            if(d.idVenta!=id)
-                continue;
-
-            encontrado=true;
-
-            cout<<left<<setw(12)<<d.codigoProducto
-                <<setw(10)<<d.cantidad
+        for(const auto& d:detalles){
+            cout<<left<<setw(12)<<d.getCodigoProducto()
+                <<setw(10)<<d.getCantidad()
                 <<setw(14)<<fixed<<setprecision(2)
-                <<d.precioUnitario/100.0
-                <<(1LL*d.cantidad*d.precioUnitario)/100.0
+                <<d.getPrecioUnitarioCentimos()/100.0
+                <<d.calcularSubtotal()/100.0
                 <<endl;
         }
 
-        if(!encontrado)
+        if(detalles.empty())
             cout<<"No hay productos registrados para esta venta\n";
 
         cout<<"Total: S/ "<<fixed<<setprecision(2)
-            <<ventas[pos].total/100.0<<endl;
+            <<ventas[pos].calcularTotal()/100.0<<endl;
 
     }catch(const exception& e){
         cout<<e.what()<<endl;
@@ -537,23 +512,10 @@ void menuReportes(Inventario& inventario){
     cout<<"\n=== REPORTES ===\n";
 
     try{
-        string texto=leerTexto("data/data-ventas.txt");
-        auto capacidad=count(texto.begin(),texto.end(),'\n');
-
-        if(capacidad>numeric_limits<int>::max())
-            throw runtime_error("Demasiados registros");
-
-        vector<RegistroVenta> ventas(capacidad);
-        int n=cargarVentas("data/data-ventas.txt",ventas.data(),static_cast<int>(capacidad));
-
-        texto=leerTexto("data/data-detalles.txt");
-        capacidad=count(texto.begin(),texto.end(),'\n');
-
-        if(capacidad>numeric_limits<int>::max())
-            throw runtime_error("Demasiados registros");
-
-        vector<RegistroDetalleVenta> detalles(capacidad);
-        int m=cargarDetallesVenta("data/data-detalles.txt",detalles.data(),static_cast<int>(capacidad));
+        vector<Venta> ventas;
+        int n=cargarVentas("data/data-ventas.txt","data/data-detalles.txt",ventas);
+        if(n<0)
+            throw runtime_error("No se pudieron cargar las ventas");
 
         string fecha=fechaActual();
 
@@ -565,7 +527,7 @@ void menuReportes(Inventario& inventario){
         reporte<<"NEXOMARKET - REPORTE GENERAL\n";
         reporte<<"Fecha: "<<fecha<<'\n';
         reporte<<"Ventas registradas: "<<n<<'\n';
-        reporte<<"Total vendido: S/ "<<calcularTotalVentas(ventas.data(),n)/100.0<<'\n';
+        reporte<<"Total vendido: S/ "<<calcularTotalVentas(ventas)/100.0<<'\n';
         reporte<<"Valor del inventario: S/ "<<calcularValorTotalInventario(inventario)/100.0<<'\n';
         reporte<<"Productos vencidos: "<<contarProductosVencidos(inventario,fecha)<<'\n';
         reporte<<"\nUNIDADES VENDIDAS POR PRODUCTO\n";
@@ -577,7 +539,7 @@ void menuReportes(Inventario& inventario){
                 continue;
 
             reporte<<p->getCodigo()<<" - "<<p->getNombre()<<": "
-                <<calcularUnidadesVendidasProducto(detalles.data(),m,p->getCodigo())<<'\n';
+                <<calcularUnidadesVendidasProducto(ventas,p->getCodigo())<<'\n';
         }
 
         cout<<reporte.str();
@@ -626,7 +588,7 @@ bool campoProductoValido(const string& texto){
 }
 
 void guardarCatalogo(Inventario& inventario){
-    const string ruta="data/data-produtos.txt";
+    const string ruta="data/data-productos.txt";
     bool temporal=false,respaldo=false;
 
     try{
@@ -826,7 +788,7 @@ void menuProductos(Inventario& inventario){
 bool registrarCompraCompleta(Inventario& inventario,RegistroCompra& compra){
     const string rutas[]={
         "data/data-compras.txt",
-        "data/data-produtos.txt"
+        "data/data-productos.txt"
     };
 
     int respaldados=0,instalados=0;
@@ -973,6 +935,9 @@ void menuCompras(Inventario& inventario){
                 int n=cargarCompras("data/data-compras.txt",
                     compras.data(),static_cast<int>(capacidad));
 
+                if(n<0)
+                    throw runtime_error("No se pudieron cargar las compras");
+
                 cout<<left<<setw(10)<<"Codigo"
                     <<setw(14)<<"Fecha"
                     <<setw(12)<<"Producto"
@@ -1065,7 +1030,12 @@ void menuCompras(Inventario& inventario){
 int main(){
     Inventario inventario;
 
-    if(cargarProductosDesdeArchivo("data/data-produtos.txt",inventario)==0)
+    int cargados=cargarProductosDesdeArchivo("data/data-productos.txt",inventario);
+    if(cargados<0){
+        cerr<<"No se pudo cargar el archivo de productos\n";
+        return 1;
+    }
+    if(cargados==0)
         cout<<"No se cargaron productos\n";
 
     string opcion;
@@ -1105,4 +1075,3 @@ int main(){
 
     return 0;
 }
-
