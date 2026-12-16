@@ -13,6 +13,8 @@
 #include "Venta.h"
 #include "archivos.h"
 #include "algoritmos.h"
+#include "ProductoPerecedero.h"
+#include "ProductoNoPerecedero.h"
 
 using namespace std;
 
@@ -594,6 +596,233 @@ void menuReportes(Inventario& inventario){
     }
 }
 
+bool fechaValidaProducto(const string& fecha){
+    if(fecha.size()!=10 || fecha[4]!='-' || fecha[7]!='-')
+        return false;
+
+    for(size_t i=0;i<fecha.size();i++){
+        if(i!=4 && i!=7 && (fecha[i]<'0' || fecha[i]>'9'))
+            return false;
+    }
+
+    int a=stoi(fecha.substr(0,4));
+    int m=stoi(fecha.substr(5,2));
+    int d=stoi(fecha.substr(8,2));
+
+    if(a<1 || m<1 || m>12 || d<1)
+        return false;
+
+    int dias[]={31,28,31,30,31,30,31,31,30,31,30,31};
+
+    if(a%400==0 || (a%4==0 && a%100!=0))
+        dias[1]=29;
+
+    return d<=dias[m-1];
+}
+
+bool campoProductoValido(const string& texto){
+    return texto.find_first_not_of(" \t\r")!=string::npos &&
+           texto.find_first_of(";\r\n")==string::npos;
+}
+
+void guardarCatalogo(Inventario& inventario){
+    const string ruta="data/data-produtos.txt";
+    bool temporal=false,respaldo=false;
+
+    try{
+        if(filesystem::exists(ruta+".tmp") || filesystem::exists(ruta+".bak"))
+            throw runtime_error("Hay un respaldo pendiente");
+
+        leerTexto(ruta);
+        temporal=true;
+
+        if(!guardarProductosEnArchivo(ruta+".tmp",inventario))
+            throw runtime_error("No se pudo guardar el inventario");
+
+        ostringstream esperado;
+
+        for(int i=0;i<inventario.getCantidadProductos();i++){
+            Producto* p=inventario.getProducto(i);
+            string fecha=p->getFechaVencimiento();
+
+            if(!fecha.empty() && fecha.back()=='\r')
+                fecha.pop_back();
+
+            esperado<<p->getTipo()<<';'<<p->getCodigo()<<';'
+                <<p->getNombre()<<';'<<p->getPrecio()<<';'
+                <<p->getStock()<<';'<<(p->getActivo()?1:0)<<';'
+                <<(fecha.empty()?"N/A":fecha)<<'\n';
+        }
+
+        if(leerTexto(ruta+".tmp")!=esperado.str())
+            throw runtime_error("No se pudo verificar el inventario");
+
+        filesystem::rename(ruta,ruta+".bak");
+        respaldo=true;
+        filesystem::rename(ruta+".tmp",ruta);
+
+    }catch(const exception& e){
+        cerr<<e.what()<<endl;
+        error_code ec;
+
+        if(respaldo){
+            filesystem::rename(ruta+".bak",ruta,ec);
+            if(ec)
+                cerr<<"Conserva el respaldo del inventario\n";
+        }
+
+        if(temporal){
+            ec.clear();
+            filesystem::remove(ruta+".tmp",ec);
+        }
+
+        cerr<<"No se guardo el cambio. Reinicia el programa\n";
+        exit(1);
+    }
+
+    error_code ec;
+    filesystem::remove(ruta+".bak",ec);
+
+    if(ec)
+        cerr<<"Queda un respaldo pendiente\n";
+}
+
+void menuProductos(Inventario& inventario){
+    string opcion,codigo,nombre,tipo,fecha;
+    int precio,stock;
+
+    do{
+        cout<<"\n=== GESTION DE PRODUCTOS ===\n";
+        cout<<"1. Registrar producto\n";
+        cout<<"2. Listar productos\n";
+        cout<<"3. Modificar producto\n";
+        cout<<"4. Dar de baja\n";
+        cout<<"0. Volver\n";
+        cout<<"Escoge algo: ";
+
+        if(!getline(cin,opcion) || opcion=="0")
+            return;
+
+        if(opcion=="2"){
+            inventario.listarProductos();
+            continue;
+        }
+
+        if(opcion!="1" && opcion!="3" && opcion!="4"){
+            cout<<"incorrecto\n";
+            continue;
+        }
+
+        cout<<"Codigo: ";
+        if(!getline(cin,codigo))
+            return;
+
+        if(!campoProductoValido(codigo)){
+            cout<<"Codigo incorrecto\n";
+            continue;
+        }
+
+        Producto* p=inventario.buscarProducto(codigo);
+
+        if(opcion=="1"){
+            if(p!=nullptr || inventario.getCantidadProductos()>=100){
+                cout<<"Codigo repetido o inventario lleno\n";
+                continue;
+            }
+
+            cout<<"Nombre: ";
+            if(!getline(cin,nombre))
+                return;
+
+            if(!campoProductoValido(nombre)){
+                cout<<"Nombre incorrecto\n";
+                continue;
+            }
+
+            cout<<"Precio en centimos: ";
+            if(!leerEntero(precio,1))
+                return;
+
+            cout<<"Stock inicial: ";
+            if(!leerEntero(stock,0))
+                return;
+
+            cout<<"1. Perecedero / 2. No perecedero: ";
+            if(!getline(cin,tipo))
+                return;
+
+            if(tipo=="1"){
+                cout<<"Vencimiento (AAAA-MM-DD): ";
+
+                if(!getline(cin,fecha))
+                    return;
+
+                if(!fechaValidaProducto(fecha)){
+                    cout<<"Fecha incorrecta\n";
+                    continue;
+                }
+
+                p=new ProductoPerecedero(codigo,nombre,precio,stock,true,fecha);
+
+            }else if(tipo=="2"){
+                p=new ProductoNoPerecedero(codigo,nombre,precio,stock,true);
+
+            }else{
+                cout<<"Tipo incorrecto\n";
+                continue;
+            }
+
+            if(!inventario.registrarProducto(p)){
+                delete p;
+                cout<<"No se pudo registrar\n";
+                continue;
+            }
+
+            guardarCatalogo(inventario);
+            cout<<"Producto registrado\n";
+
+        }else if(p==nullptr){
+            cout<<"Producto no encontrado\n";
+
+        }else if(opcion=="3"){
+            cout<<"Nuevo nombre: ";
+            if(!getline(cin,nombre))
+                return;
+
+            if(!campoProductoValido(nombre)){
+                cout<<"Nombre incorrecto\n";
+                continue;
+            }
+
+            cout<<"Nuevo precio en centimos: ";
+            if(!leerEntero(precio,1))
+                return;
+
+            if(inventario.modificarProducto(codigo,nombre,precio)){
+                guardarCatalogo(inventario);
+                cout<<"Producto actualizado\n";
+            }
+
+        }else{
+            string confirmar;
+            cout<<"Dar de baja? (s/n): ";
+
+            if(!getline(cin,confirmar))
+                return;
+
+            if(confirmar!="s" && confirmar!="S")
+                continue;
+
+            if(inventario.darBajaProducto(codigo)){
+                guardarCatalogo(inventario);
+                cout<<"Producto dado de baja\n";
+            }else
+                cout<<"No se pudo dar de baja\n";
+        }
+
+    }while(true);
+}
+
 int main(){
     Inventario inventario;
 
@@ -617,8 +846,10 @@ int main(){
             break;
         if(opcion=="0")
             break;
-		if(opcion=="3")
-	    	menuInventario(inventario);
+		if(opcion=="1")
+	    	menuProductos(inventario);
+		else if(opcion=="3")
+    		menuInventario(inventario);
 		else if(opcion=="4")
 	    	nuevaVenta(inventario);
 		else if(opcion=="5")
