@@ -450,6 +450,87 @@ void menuInventario(Inventario& inventario){
     }while(true);
 }
 
+void menuBusqueda(Inventario& inventario){
+    string opcion,criterio;
+    Producto* resultados[100];
+    int n;
+
+    do{
+        cout<<"\n=== BUSCAR Y ORDENAR ===\n";
+        cout<<"1. Buscar por codigo\n";
+        cout<<"2. Buscar por nombre\n";
+        cout<<"3. Ordenar por precio\n";
+        cout<<"4. Ordenar por stock\n";
+        cout<<"5. Ordenar por nombre\n";
+        cout<<"0. Volver\n";
+        cout<<"Escoge algo: ";
+
+        if(!getline(cin,opcion) || opcion=="0")
+            return;
+
+        if(opcion=="1"){
+            cout<<"Codigo: ";
+            if(!getline(cin,criterio))
+                return;
+
+            Producto* p=inventario.buscarProducto(criterio);
+
+            if(p!=nullptr)
+                p->mostrarDatos();
+            else
+                cout<<"Producto no encontrado\n";
+
+            continue;
+        }
+
+        if(opcion=="2"){
+            cout<<"Nombre: ";
+            if(!getline(cin,criterio))
+                return;
+
+            if(criterio.empty())
+                continue;
+
+            n=buscarProductosPorNombre(inventario,criterio,resultados,100);
+
+        }else if(opcion=="3" || opcion=="4" || opcion=="5"){
+            string orden;
+            cout<<"1. Ascendente / 2. Descendente: ";
+
+            if(!getline(cin,orden))
+                return;
+
+            if(orden!="1" && orden!="2"){
+                cout<<"incorrecto\n";
+                continue;
+            }
+
+            n=copiarPunterosInventario(inventario,resultados,100);
+            bool ascendente=orden=="1";
+
+            if(opcion=="3")
+                ordenarPorPrecio(resultados,n,ascendente);
+            else if(opcion=="4")
+                ordenarPorStock(resultados,n,ascendente);
+            else
+                ordenarPorNombre(resultados,n,ascendente);
+
+        }else{
+            cout<<"incorrecto\n";
+            continue;
+        }
+
+        if(n==0)
+            cout<<"No hay resultados\n";
+
+        for(int i=0;i<n;i++){
+            resultados[i]->mostrarDatos();
+            cout<<endl;
+        }
+
+    }while(true);
+}
+
 int main(){
     Inventario inventario;
 
@@ -474,9 +555,11 @@ int main(){
         if(opcion=="0")
             break;
 		if(opcion=="3")
-	    menuInventario(inventario);
+	    	menuInventario(inventario);
 		else if(opcion=="4")
-		    nuevaVenta(inventario);
+	    	nuevaVenta(inventario);
+		else if(opcion=="5")
+		    menuBusqueda(inventario);
 		else if(opcion=="6")
 		    historialVentas();
 		else if(opcion.size()==1 && opcion[0]>='1' && opcion[0]<='7')
