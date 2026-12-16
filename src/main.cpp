@@ -3,6 +3,11 @@
 #include <sstream>
 #include <iomanip>
 #include <ctime>
+#include <fstream>
+#include <filesystem>
+#include <limits>
+#include <stdexcept>
+#include <cstdlib>
 #include "Venta.h"
 #include "archivos.h"
 
@@ -49,6 +54,178 @@ bool aplicarVenta(Inventario& inventario,const Venta& v){
         }
     }
 
+    return true;
+}
+
+
+string leerTexto(const string& ruta){
+    ifstream archivo(ruta);
+    if(!archivo)
+        throw runtime_error("No se pudo leer "+ruta);
+
+    string linea,texto;
+    while(getline(archivo,linea)){
+        if(!linea.empty() && linea.back()=='\r')
+            linea.pop_back();
+        texto+=linea+'\n';
+    }
+    if(archivo.bad())
+        throw runtime_error("Error de lectura");
+    return texto;
+}
+
+void escribirTexto(const string& ruta,const string& texto){
+    ofstream archivo(ruta);
+    archivo<<texto;
+    archivo.close();
+    if(!archivo)
+        throw runtime_error("Error de escritura");
+}
+
+bool registrarVentaCompleta(Inventario& inventario,const Venta& v,string& id){
+    namespace fs=std::filesystem;
+
+    const string rutas[]={
+        "data/data-ventas.txt",
+        "data/data-detalles.txt",
+        "data/data-produtos.txt"
+    };
+
+    int respaldados=0,instalados=0;
+    bool stockAplicado=false,preparar=false;
+
+    try{
+        for(const string& r:rutas){
+            if(fs::exists(r+".tmp") || fs::exists(r+".bak"))
+                throw runtime_error("Hay un respaldo pendiente: "+r);
+        }
+
+        string ventas=leerTexto(rutas[0]);
+        string detalles=leerTexto(rutas[1]);
+        leerTexto(rutas[2]);
+        preparar=true;
+
+        for(long long n=1;;n++){
+            ostringstream codigo;
+            codigo<<'V'<<setw(3)<<setfill('0')<<n;
+            id=codigo.str();
+
+            if(("\n"+ventas).find("\n"+id+";")==string::npos &&
+               ("\n"+detalles).find("\n"+id+";")==string::npos)
+                break;
+        }
+
+        long long total=v.calcularTotal();
+        if(total<0 || total>numeric_limits<int>::max())
+            throw runtime_error("Total fuera del limite");
+
+        escribirTexto(rutas[0]+".tmp",ventas);
+        escribirTexto(rutas[1]+".tmp",detalles);
+
+        RegistroVenta registro{id,v.getFecha(),static_cast<int>(total)};
+
+        if(!guardarVenta(rutas[0]+".tmp",registro))
+            throw runtime_error("No se pudo guardar venta");
+
+        ventas+=id+";"+v.getFecha()+";"+to_string(total)+"\n";
+
+        for(const auto& d:v.getDetalles()){
+            RegistroDetalleVenta detalle{
+                id,d.getCodigoProducto(),d.getCantidad(),
+                d.getPrecioUnitarioCentimos()
+            };
+
+            if(!guardarDetalleVenta(rutas[1]+".tmp",detalle))
+                throw runtime_error("No se pudo guardar detalle");
+
+            detalles+=id+";"+detalle.codigoProducto+";"
+                +to_string(detalle.cantidad)+";"
+                +to_string(detalle.precioUnitario)+"\n";
+        }
+
+        if(leerTexto(rutas[0]+".tmp")!=ventas ||
+           leerTexto(rutas[1]+".tmp")!=detalles)
+            throw runtime_error("No se pudieron verificar los registros");
+
+        if(!aplicarVenta(inventario,v))
+            throw runtime_error("No se pudo descontar stock");
+
+        stockAplicado=true;
+
+        if(!guardarProductosEnArchivo(rutas[2]+".tmp",inventario))
+            throw runtime_error("No se pudo guardar stock");
+
+        ostringstream esperado;
+        for(int i=0;i<inventario.getCantidadProductos();i++){
+            Producto* p=inventario.getProducto(i);
+            string fecha=p->getFechaVencimiento();
+
+            if(!fecha.empty() && fecha.back()=='\r')
+                fecha.pop_back();
+
+            esperado<<p->getTipo()<<';'<<p->getCodigo()<<';'
+                <<p->getNombre()<<';'<<p->getPrecio()<<';'
+                <<p->getStock()<<';'<<(p->getActivo()?1:0)<<';'
+                <<(fecha.empty()?"N/A":fecha)<<'\n';
+        }
+
+        if(leerTexto(rutas[2]+".tmp")!=esperado.str())
+            throw runtime_error("No se pudo verificar el stock");
+
+        for(const string& r:rutas){
+            fs::rename(r,r+".bak");
+            respaldados++;
+        }
+
+        for(const string& r:rutas){
+            fs::rename(r+".tmp",r);
+            instalados++;
+        }
+
+    }catch(const exception& e){
+        cerr<<e.what()<<endl;
+        bool recuperado=true;
+
+        for(int i=0;i<instalados;i++){
+            error_code ec;
+            fs::remove(rutas[i],ec);
+            if(ec) recuperado=false;
+        }
+
+        for(int i=0;i<respaldados;i++){
+            error_code ec;
+            fs::rename(rutas[i]+".bak",rutas[i],ec);
+            if(ec) recuperado=false;
+        }
+
+        if(stockAplicado){
+            for(const auto& d:v.getDetalles()){
+                if(!inventario.registrarEntrada(
+                    d.getCodigoProducto(),d.getCantidad()))
+                    recuperado=false;
+            }
+        }
+
+        if(!recuperado){
+            cerr<<"Error de recuperacion. Conserva los respaldos.\n";
+            exit(1);
+        }
+
+        if(preparar){
+            for(const string& r:rutas){
+                error_code ec;
+                fs::remove(r+".tmp",ec);
+            }
+        }
+        return false;
+    }
+
+    for(const string& r:rutas){
+        error_code ec;
+        fs::remove(r+".bak",ec);
+        if(ec)
+            cerr<<"No se pudo borrar el respaldo: "<<r<<endl;
+    }
     return true;
 }
 
@@ -136,14 +313,16 @@ void nuevaVenta(Inventario& inventario){
         if(!getline(cin,confirmar))
             return;
 
-		if(confirmar=="s" || confirmar=="S"){
-		    if(aplicarVenta(inventario,v))
-		        cout<<"Stock actualizado\n";
-		    else
-		        cout<<"No se pudo realizar la venta\n";
-		
-		    return;
-		}
+	if(confirmar=="s" || confirmar=="S"){
+	    string id;
+	
+	    if(registrarVentaCompleta(inventario,v,id))
+	        cout<<"Venta "<<id<<" registrada correctamente\n";
+	    else
+	        cout<<"No se pudo registrar la venta\n";
+	
+	    return;
+	}	
 
         if(confirmar=="n" || confirmar=="N"){
             cout<<"Venta cancelada\n";
