@@ -2,41 +2,34 @@
 #define ARCHIVOS_H
 
 #include <string>
-#include "Inventario.h"
+#include <vector>
+#include "Venta.h"
 
-using namespace std;
+class Inventario;
 
-struct RegistroDetalleVenta {
-    string idVenta;
-    string codigoProducto;
-    int cantidad;
-    int precioUnitario;
-};
-
-struct RegistroVenta {
-    string idVenta;
-    string fecha;
-    int total;
-};
 
 struct RegistroCompra {
-    string idCompra;
-    string fecha;
-    string codigoProducto;
+    std::string idCompra;
+    std::string fecha;
+    std::string codigoProducto;
     int cantidad;
     int costoUnitario;
 };
 
-int cargarProductosDesdeArchivo(const string& rutaArchivo, Inventario& inventario);
-bool guardarProductosEnArchivo(const string& rutaArchivo, Inventario& inventario);
+int cargarProductosDesdeArchivo(const std::string& rutaArchivo, Inventario& inventario);
+bool guardarProductosEnArchivo(const std::string& rutaArchivo, Inventario& inventario);
 
-int cargarDetallesVenta(const string& rutaArchivo, RegistroDetalleVenta detalles[], int capacidadMaxima);
-bool guardarDetalleVenta(const string& rutaArchivo, const RegistroDetalleVenta& detalle);
+int cargarDetallesVenta(const std::string& rutaArchivo, const std::string& codigoVenta,
+                        std::vector<DetalleVenta>& detalles);
+bool guardarDetalleVenta(const std::string& rutaArchivo, const std::string& codigoVenta,
+                         const DetalleVenta& detalle);
 
-int cargarVentas(const string& rutaArchivo, RegistroVenta ventas[], int capacidadMaxima);
-bool guardarVenta(const string& rutaArchivo, const RegistroVenta& venta);
+int cargarVentas(const std::string& rutaVentas, const std::string& rutaDetalles,
+                 std::vector<Venta>& ventas);
+bool guardarVenta(const std::string& rutaVentas, const std::string& rutaDetalles,
+                  const Venta& venta);
 
-int cargarCompras(const string& rutaArchivo, RegistroCompra compras[], int capacidadMaxima);
-bool guardarCompra(const string& rutaArchivo, const RegistroCompra& compra);
+int cargarCompras(const std::string& rutaArchivo, RegistroCompra compras[], int capacidadMaxima);
+bool guardarCompra(const std::string& rutaArchivo, const RegistroCompra& compra);
 
 #endif
