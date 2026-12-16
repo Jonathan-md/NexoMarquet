@@ -531,6 +531,69 @@ void menuBusqueda(Inventario& inventario){
     }while(true);
 }
 
+void menuReportes(Inventario& inventario){
+    cout<<"\n=== REPORTES ===\n";
+
+    try{
+        string texto=leerTexto("data/data-ventas.txt");
+        auto capacidad=count(texto.begin(),texto.end(),'\n');
+
+        if(capacidad>numeric_limits<int>::max())
+            throw runtime_error("Demasiados registros");
+
+        vector<RegistroVenta> ventas(capacidad);
+        int n=cargarVentas("data/data-ventas.txt",ventas.data(),static_cast<int>(capacidad));
+
+        texto=leerTexto("data/data-detalles.txt");
+        capacidad=count(texto.begin(),texto.end(),'\n');
+
+        if(capacidad>numeric_limits<int>::max())
+            throw runtime_error("Demasiados registros");
+
+        vector<RegistroDetalleVenta> detalles(capacidad);
+        int m=cargarDetallesVenta("data/data-detalles.txt",detalles.data(),static_cast<int>(capacidad));
+
+        string fecha=fechaActual();
+
+        if(fecha.empty())
+            throw runtime_error("Fecha no disponible");
+
+        ostringstream reporte;
+        reporte<<fixed<<setprecision(2);
+        reporte<<"NEXOMARKET - REPORTE GENERAL\n";
+        reporte<<"Fecha: "<<fecha<<'\n';
+        reporte<<"Ventas registradas: "<<n<<'\n';
+        reporte<<"Total vendido: S/ "<<calcularTotalVentas(ventas.data(),n)/100.0<<'\n';
+        reporte<<"Valor del inventario: S/ "<<calcularValorTotalInventario(inventario)/100.0<<'\n';
+        reporte<<"Productos vencidos: "<<contarProductosVencidos(inventario,fecha)<<'\n';
+        reporte<<"\nUNIDADES VENDIDAS POR PRODUCTO\n";
+
+        for(int i=0;i<inventario.getCantidadProductos();i++){
+            Producto* p=inventario.getProducto(i);
+
+            if(p==nullptr)
+                continue;
+
+            reporte<<p->getCodigo()<<" - "<<p->getNombre()<<": "
+                <<calcularUnidadesVendidasProducto(detalles.data(),m,p->getCodigo())<<'\n';
+        }
+
+        cout<<reporte.str();
+
+        string guardar;
+        cout<<"Guardar reporte en TXT? (s/n): ";
+
+        if(getline(cin,guardar) && (guardar=="s" || guardar=="S")){
+            filesystem::create_directories("reportes");
+            escribirTexto("reportes/reporte_general.txt",reporte.str());
+            cout<<"Reporte guardado\n";
+        }
+
+    }catch(const exception& e){
+        cout<<e.what()<<endl;
+    }
+}
+
 int main(){
     Inventario inventario;
 
@@ -562,6 +625,8 @@ int main(){
 		    menuBusqueda(inventario);
 		else if(opcion=="6")
 		    historialVentas();
+		else if(opcion=="7")
+    		menuReportes(inventario);
 		else if(opcion.size()==1 && opcion[0]>='1' && opcion[0]<='7')
 		    cout<<"pendiente\n";
         else
