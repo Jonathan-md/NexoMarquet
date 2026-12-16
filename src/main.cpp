@@ -16,8 +16,15 @@
 #include "algoritmos.h"
 #include "ProductoPerecedero.h"
 #include "ProductoNoPerecedero.h"
+#include "MenuVisual.h"
 
 using namespace std;
+
+bool pausaMenu(){
+    cout<<"\nPresiona Enter para continuar...";
+    string pausa;
+    return static_cast<bool>(getline(cin,pausa));
+}
 
 bool leerEntero(int& numero,int minimo){
     string linea;
@@ -230,6 +237,9 @@ bool registrarVentaCompleta(Inventario& inventario,const Venta& v,string& id){
 }
 
 void nuevaVenta(Inventario& inventario){
+    MenuVisual::limpiarPantalla();
+    MenuVisual::nuevaVenta();
+
     string fecha=fechaActual();
 
     if(fecha.empty()){
@@ -240,8 +250,6 @@ void nuevaVenta(Inventario& inventario){
     Venta v("BORRADOR",fecha);
     string codigo;
     int cantidad,precio;
-
-    cout<<"\n=== NUEVA VENTA ===\n";
 
     while(true){
         cout<<"Codigo (Enter para terminar): ";
@@ -335,7 +343,8 @@ void nuevaVenta(Inventario& inventario){
 
 
 void historialVentas(){
-    cout<<"\n=== HISTORIAL DE VENTAS ===\n";
+    MenuVisual::limpiarPantalla();
+    MenuVisual::historialVentas();
 
     try{
         vector<Venta> ventas;
@@ -404,13 +413,15 @@ void historialVentas(){
 void menuInventario(Inventario& inventario){
     string opcion;
 
+    bool primeraVez=true;
+
     do{
-        cout<<"\n=== INVENTARIO ===\n";
-        cout<<"1. Ver productos y stock\n";
-        cout<<"2. Stock critico\n";
-        cout<<"3. Productos vencidos\n";
-        cout<<"0. Volver\n";
-        cout<<"Escoge algo: ";
+        if(!primeraVez && !pausaMenu())
+            return;
+        primeraVez=false;
+
+        MenuVisual::limpiarPantalla();
+        MenuVisual::inventario();
 
         if(!getline(cin,opcion) || opcion=="0")
             return;
@@ -432,15 +443,15 @@ void menuBusqueda(Inventario& inventario){
     Producto* resultados[100];
     int n;
 
+    bool primeraVez=true;
+
     do{
-        cout<<"\n=== BUSCAR Y ORDENAR ===\n";
-        cout<<"1. Buscar por codigo\n";
-        cout<<"2. Buscar por nombre\n";
-        cout<<"3. Ordenar por precio\n";
-        cout<<"4. Ordenar por stock\n";
-        cout<<"5. Ordenar por nombre\n";
-        cout<<"0. Volver\n";
-        cout<<"Escoge algo: ";
+        if(!primeraVez && !pausaMenu())
+            return;
+        primeraVez=false;
+
+        MenuVisual::limpiarPantalla();
+        MenuVisual::busqueda();
 
         if(!getline(cin,opcion) || opcion=="0")
             return;
@@ -509,7 +520,8 @@ void menuBusqueda(Inventario& inventario){
 }
 
 void menuReportes(Inventario& inventario){
-    cout<<"\n=== REPORTES ===\n";
+    MenuVisual::limpiarPantalla();
+    MenuVisual::reportes();
 
     try{
         vector<Venta> ventas;
@@ -653,14 +665,15 @@ void menuProductos(Inventario& inventario){
     string opcion,codigo,nombre,tipo,fecha;
     int precio,stock;
 
+    bool primeraVez=true;
+
     do{
-        cout<<"\n=== GESTION DE PRODUCTOS ===\n";
-        cout<<"1. Registrar producto\n";
-        cout<<"2. Listar productos\n";
-        cout<<"3. Modificar producto\n";
-        cout<<"4. Dar de baja\n";
-        cout<<"0. Volver\n";
-        cout<<"Escoge algo: ";
+        if(!primeraVez && !pausaMenu())
+            return;
+        primeraVez=false;
+
+        MenuVisual::limpiarPantalla();
+        MenuVisual::productos();
 
         if(!getline(cin,opcion) || opcion=="0")
             return;
@@ -912,12 +925,15 @@ void menuCompras(Inventario& inventario){
     string opcion,codigo,confirmar;
     int cantidad,costo;
 
+    bool primeraVez=true;
+
     do{
-        cout<<"\n=== COMPRAS ===\n";
-        cout<<"1. Registrar compra\n";
-        cout<<"2. Historial de compras\n";
-        cout<<"0. Volver\n";
-        cout<<"Escoge algo: ";
+        if(!primeraVez && !pausaMenu())
+            return;
+        primeraVez=false;
+
+        MenuVisual::limpiarPantalla();
+        MenuVisual::compras();
 
         if(!getline(cin,opcion) || opcion=="0")
             return;
@@ -1028,6 +1044,7 @@ void menuCompras(Inventario& inventario){
 }
 
 int main(){
+    MenuVisual::iniciar();
     Inventario inventario;
 
     int cargados=cargarProductosDesdeArchivo("data/data-productos.txt",inventario);
@@ -1035,21 +1052,16 @@ int main(){
         cerr<<"No se pudo cargar el archivo de productos\n";
         return 1;
     }
-    if(cargados==0)
+    if(cargados==0){
         cout<<"No se cargaron productos\n";
+        if(!pausaMenu())
+            return 0;
+    }
 
     string opcion;
     do{
-        cout<<"\n=== NEXOMARKET ===\n";
-        cout<<"1. Gestion de productos\n";
-        cout<<"2. Compras\n";
-        cout<<"3. Inventario\n";
-        cout<<"4. Nueva venta\n";
-        cout<<"5. Buscar y ordenar\n";
-        cout<<"6. Historial de ventas\n";
-        cout<<"7. Reportes\n";
-        cout<<"0. Salir\n";
-        cout<<"Escoge algo: ";
+        MenuVisual::limpiarPantalla();
+        MenuVisual::principal();
 
         if(!getline(cin,opcion))
             break;
@@ -1069,8 +1081,16 @@ int main(){
             historialVentas();
         else if(opcion=="7")
             menuReportes(inventario);
-        else
+        else{
             cout<<"incorrecto\n";
+            if(!pausaMenu())
+                break;
+        }
+
+        if(opcion=="4" || opcion=="6" || opcion=="7"){
+            if(!pausaMenu())
+                break;
+        }
     }while(true);
 
     return 0;
