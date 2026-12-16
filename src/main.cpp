@@ -12,6 +12,7 @@
 #include <algorithm>
 #include "Venta.h"
 #include "archivos.h"
+#include "algoritmos.h"
 
 using namespace std;
 
@@ -423,6 +424,31 @@ void historialVentas(){
     }
 }
 
+void menuInventario(Inventario& inventario){
+    string opcion;
+
+    do{
+        cout<<"\n=== INVENTARIO ===\n";
+        cout<<"1. Ver productos y stock\n";
+        cout<<"2. Stock critico\n";
+        cout<<"3. Productos vencidos\n";
+        cout<<"0. Volver\n";
+        cout<<"Escoge algo: ";
+
+        if(!getline(cin,opcion) || opcion=="0")
+            return;
+
+        if(opcion=="1")
+            inventario.listarProductos();
+        else if(opcion=="2")
+            inventario.mostrarStockCritico();
+        else if(opcion=="3")
+            mostrarProductosVencidos(inventario,fechaActual());
+        else
+            cout<<"incorrecto\n";
+
+    }while(true);
+}
 
 int main(){
     Inventario inventario;
@@ -447,7 +473,9 @@ int main(){
             break;
         if(opcion=="0")
             break;
-		if(opcion=="4")
+		if(opcion=="3")
+	    menuInventario(inventario);
+		else if(opcion=="4")
 		    nuevaVenta(inventario);
 		else if(opcion=="6")
 		    historialVentas();
